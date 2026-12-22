@@ -1006,7 +1006,10 @@ func (c *GitHubAppProcessorConfig) ResponseProcessor(_ map[string]string, sctx *
 
 		expiresIn := 3600
 		if !tokenResp.ExpiresAt.IsZero() {
-			if secs := int(time.Until(tokenResp.ExpiresAt).Seconds()); secs > 0 {
+			secs := int(time.Until(tokenResp.ExpiresAt).Seconds())
+			if secs <= 0 {
+				expiresIn = 0
+			} else {
 				expiresIn = secs
 			}
 		}

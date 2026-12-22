@@ -1712,3 +1712,51 @@ func TestSigv4Processor(t *testing.T) {
 	assert.Equal(t, reg, "region")
 	assert.Equal(t, svc, "service")
 }
+
+func TestGitHubAppProcessorConfig_ResponseProcessor_ExpiredTokenClampsTTL(t *testing.T) {
+	_, pemBytes := generateTestRSAKey(t)
+	_, pub, _ := generateTestSealKey(t)
+
+	cfg := &GitHubAppProcessorConfig{
+		PrivateKey:     pemBytes,
+		AppID:          "123456",
+		InstallationID: "789012",
+	}
+	sctx := &SealingContext{
+		AuthConfig: NewBearerAuthConfig("trustno1"),
+		SealKey:    pub,
+	}
+
+	run := func(body string) SealedTokenResponse {
+		t.Helper()
+		respProc, err := cfg.ResponseProcessor(nil, sctx)
+		assert.NoError(t, err)
+		resp := &http.Response{
+			StatusCode: 201,
+			Body:       io.NopCloser(strings.NewReader(body)),
+			Header:     make(http.Header),
+		}
+		assert.NoError(t, respProc(resp))
+		respBody, err := io.ReadAll(resp.Body)
+		assert.NoError(t, err)
+		var out SealedTokenResponse
+		assert.NoError(t, json.Unmarshal(respBody, &out))
+		return out
+	}
+
+	// Already expired token must clamp ExpiresIn to 0 rather than falling back to 3540s.
+	past := time.Now().Add(-time.Minute).UTC().Format(time.RFC3339)
+	assert.Equal(t, 0, run(fmt.Sprintf(`{"token":"ghs_expired","expires_at":%q}`, past)).ExpiresIn)
+
+	// Sub-second remaining lifetime truncates to 0 and must also clamp to 0.
+	subSec := time.Now().Add(200 * time.Millisecond).UTC().Format(time.RFC3339Nano)
+	assert.Equal(t, 0, run(fmt.Sprintf(`{"token":"ghs_subsec","expires_at":%q}`, subSec)).ExpiresIn)
+
+	// Valid future expiry applies the 60s skew buffer.
+	future := time.Now().Add(2 * time.Minute).UTC().Format(time.RFC3339)
+	gotFuture := run(fmt.Sprintf(`{"token":"ghs_future","expires_at":%q}`, future)).ExpiresIn
+	assert.True(t, gotFuture >= 55 && gotFuture <= 60, fmt.Sprintf("expected ~60s, got %d", gotFuture))
+
+	// Absent expires_at still defaults to 3600s minus 60s skew = 3540s.
+	assert.Equal(t, 3540, run(`{"token":"ghs_default"}`).ExpiresIn)
+}
