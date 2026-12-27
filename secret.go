@@ -91,6 +91,9 @@ func (s *Secret) MarshalJSON() ([]byte, error) {
 			}
 			ws.AllowHosts = tv.slice()
 		case *allowedHostPattern:
+			if ws.AllowHostPattern != "" {
+				return nil, errors.New("cannot have multiple AllowHostPattern validators")
+			}
 			ws.AllowHostPattern = (*regexp.Regexp)(tv).String()
 		default:
 			return nil, errors.New("unknown request validator type")
