@@ -13,7 +13,7 @@ To seal a token you need the sealing key of your tokenizer.
 To seal a token with the command line
 * Place the sealing key in your environment as `SEAL_KEY`. Alternately place the unsealing key in your environment as `OPEN_KEY`.
 * Construct the sealing information as json, perhaps putting it into a file such as `token.json`.
-* Run `go run ./cmd/tokenizer -json-file token.json` or `go run ./cmd/tokenizer -json $JSONOBJ`.
+* Run `go run ./cmd/tokenizer seal -json-file token.json` or `go run ./cmd/tokenizer seal -json $JSONOBJ`.
 
 Example:
 
@@ -112,7 +112,7 @@ sealed_secret = RbNaCl::Boxes::Sealed.new(seal_key).box(secret.to_json)
 Sealed tokens are encodings of `tokenizer.Secret`, and are often represented as JSON.
 The `Secret` contains
 authentication settings which describe how requests must be authenticated,
-validation settings which describe how an auathenticated request must be validated,
+validation settings which describe how an authenticated request must be validated,
 and processors that describe how authenticated and validated requests will be processed.
 
 ## Auth config
@@ -185,10 +185,10 @@ TBD
 
 ### Flysrc Auth
 
-The `tokenizer.FlysrcAuthConfig` specifies that the request must have a signed `Fly-src` header which specifies
+The `tokenizer.FlySrcAuthConfig` specifies that the request must have a signed `Fly-src` header which specifies
 where the request came from. This header is automatically added by the Fly proxy in certain requests between
 Fly Apps, such as those going over Flycast. In other requests between Fly Apps, the requester can opt-in to
-having `Fly-src` headers added with the `Fly-src-optin: *` header. The `FlysrcAuthConfig` has a list of allowed
+having `Fly-src` headers added with the `Fly-src-optin: *` header. The `FlySrcAuthConfig` has a list of allowed
 Fly orgs, apps, and instances (machine IDs) that are allowed. The authentication passes if the `Fly-src` header
 has a valid signature and specifies a Fly Org, App, and Machine in the allowed list. If an empty list is given
 for any of these items, then it will act as a wildcard.
@@ -237,7 +237,7 @@ echo curl -s -x https://tokenizer.fly.dev:8443 \
 After a request is authenticated, it is validated with a list of `tokenizer.RequestValidator` items. There are
 request validators for lists of hosts, and for regular expressions matching hosts. These are built with
 `tokenizer.AllowHosts` and `tokenizer.AllowHostPattern`.  A request is considered valid if it is being made
-to an URL with a host that is in the allow list, or matches one of the allowed host patterns.
+to a URL with a host that is in the allow list, or matches one of the allowed host patterns.
 
 In JSON these are:
 
@@ -272,7 +272,7 @@ See documentation below on `tokenizer.MultiProcessorConfig` if multiple processo
 Several processors include an optional `tokenizer.FmtProcessor` or `tokenizer.DstProcessor` to provide
 flexibility in how secrets are injected into requests.
 
-The `FmtProcessor` specifies how a secret is injected. It optionaly includes an included format, and an include
+The `FmtProcessor` specifies how a secret is injected. It optionally includes an included format, and an include
 format allow list. When the format is left empty, it can be specified in each request by including a "fmt" parameter
 in the `Proxy-Tokenizer` header. If the format allow list is non-empty, the format for each request (whether
 from the included format, or from the "fmt" parameter in the request header) must match one of the formats in the list.
@@ -315,7 +315,7 @@ curl -s -x https://tokenizer.fly.dev \
 The `DstProcessor` provides flexibility in which request header a secret is injected into.
 The Dst processor includes an optional destination header name, and an optional list of allowed
 destination headers. If the destination is not included, it can be specified in the "dst" field
-include the parameters specified in the `Proxy-Tokenizer` header.
+in the parameters specified in the `Proxy-Tokenizer` header.
 If not specified, it is taken from the first element in the allow list, or defaults to the `Authorization` header.
 If the allowed list of destination headers is provided, the destination header must be on this list.
 
@@ -351,7 +351,7 @@ curl -s -x https://tokenizer.fly.dev \
 
 ### InjectProcessorConfig
 The `tokenizer.InjectProcessorConfig` specifies a token to inject, and can include an optional format and destination.
-By default the token is injected as an `Authoriation` header as `Bearer %s`.
+By default the token is injected as an `Authorization` header as `Bearer %s`.
 
 Note that if the format and destination are left unspecified, the requester is free to choose any format and destination.
 This may pose a security risk, and it is a best practice to limit the allowed formats and destinations.
@@ -389,9 +389,9 @@ curl -s -x https://tokenizer.fly.dev \
 
 ### InjectHMACProcessorConfig
 
-The `tokenizer.InjectHMACProcessorConfig` injects computes the HMAC of the request body and injects it as a secret.
+The `tokenizer.InjectHMACProcessorConfig` computes the HMAC of the request body and injects it as a secret.
 It includes an optional format and destination.
-By default the token is injected as an `Authoriation` header as `Bearer %x`.
+By default the token is injected as an `Authorization` header as `Bearer %x`.
 The processor includes the name of a hash algorithm to use, and an HMAC key. "sha256" is the only supported
 algorithm.
 
@@ -624,7 +624,7 @@ request body with a code exchange request. The original body is not processed.
 It processes the response by extracting
 the access token, sealing it using a `tokenizer.InjectProcessorConfig`, and replacing
 the response body with JSON carrying the newly sealed token. This token can be used
-to make inject the resulting JWT into future requests using the tokenizer.
+to inject the resulting JWT into future requests using the tokenizer.
 
 TODO: this section could be made clearer and could use a working example.
 See the documentation for `JWTProcessorConfig` in `processor.go` for more details.
@@ -752,7 +752,7 @@ request, validating the request, and then processing the request with the proces
 When multiple headers are provided, they are applied in order.
 
 Each tokenizer header can also specify a set of parameters to be used by the processors.
-These are specified as `Proxy-Tokenizer: $SEALED_TOKEN; $PARAMTERS`. Parameters should
+These are specified as `Proxy-Tokenizer: $SEALED_TOKEN; $PARAMETERS`. Parameters should
 be specified as a JSON dictionary of strings. The use and interpretation of parameters vary
 by request processor, and provide a way for the same processor to be used in different
 ways for different requests. For example, using the "fmt" parameter allows the requester
