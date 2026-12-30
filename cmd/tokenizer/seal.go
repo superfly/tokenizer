@@ -10,7 +10,7 @@ import (
 )
 
 var sealUsage = `
-tokenizer seal parses a json configuration for a sealed token and seals it with the the
+tokenizer seal parses a json configuration for a sealed token and seals it with the
 tokenizer's SEAL_KEY. It can automatically derive the sealing key from OPEN_KEY if provided.
 
 Environment variables:

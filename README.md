@@ -7,7 +7,7 @@ Tokenizer is an HTTP proxy that injects third party authentication credentials i
 More docs can be found under [docs/](docs/):
 
 * [The Fly tokenizer](docs/FlyTokenizer.md) describes the tokenizer that Fly runs.
-* [Quick start](docs/QuickStart.md) describes how to quickly setup, run, and use your own tokenizer.
+* [Quick start](docs/QuickStart.md) describes how to quickly set up, run, and use your own tokenizer.
 * [User guide](docs/UserGuide.md) describes how to seal tokens and make requests through the tokenizer with them.
 
 # Example
@@ -28,7 +28,7 @@ seal_key = ENV["TOKENIZER_PUBLIC_KEY"]
 sealed_secret = RbNaCl::Boxes::Sealed.new(seal_key).box(secret.to_json)
 ```
 
-The client configures their HTTP library to use the tokenizer service as it's HTTP proxy:
+The client configures their HTTP library to use the tokenizer service as its HTTP proxy:
 
 ```ruby
 conn = Faraday.new(
@@ -72,7 +72,7 @@ secret = {
 This will result in the header getting injected like this:
 
 ```http
-X-Stripe-Token: token=my-stripe-api-key
+X-Stripe-Token: token=my-stripe-api-token
 ```
 
 The destination can also be a URL query parameter using the `query:<param>` form, for APIs that only accept credentials in the query string:
@@ -92,7 +92,7 @@ secret = {
 
 This appends `key=my-api-token` to the request's query string, preserving any other query parameters. If the request already carries a parameter with the same name (compared case insensitively), it is replaced. Unlike header names, query parameter names in `dst`/`allowed_dst` are matched case sensitively. Note that query strings are more likely than headers to end up in server access logs. If `dst` is left unsealed, the client chooses the destination per request, meaning any client of the secret can opt it into a query string and its associated log exposure. Seal `dst` so that choice rests with the secret's creator.
 
-Aside from `inject_processor`, we also have `inject_hmac_processor`. This creates an HMAC signatures using the key stored in the encrypted secret and injects that into a request header. The hash algorithm can be specified in the secret under the key `hash` and defaults to SHA256. This processor signs the verbatim request body by default, but can sign custom messages specified in the `msg` parameter in the `Proxy-Tokenizer` header (see about parameters bellow). This processor also respects the `dst` and `fmt` options.
+Aside from `inject_processor`, we also have `inject_hmac_processor`. This creates an HMAC signature using the key stored in the encrypted secret and injects that into a request header. The hash algorithm can be specified in the secret under the key `hash` and defaults to SHA256. This processor signs the verbatim request body by default, but can sign custom messages specified in the `msg` parameter in the `Proxy-Tokenizer` header (see about parameters below). This processor also respects the `dst` and `fmt` options.
 
 ```ruby
 secret = {
@@ -197,7 +197,7 @@ If the destination/formatting might vary between requests, `inject_processor` an
 ```ruby
 secret = {
     inject_processor: {
-        token: "my-stripe-api-token"
+        token: "my-stripe-api-token",
         allowed_dst: ["X-Stripe-Token", "Authorization"],
         allowed_fmt: ["Bearer %s", "token=%s"],
     },
@@ -367,7 +367,7 @@ fly deploy --no-public-ips
 
 Tokenizer is now deployed and accessible to other apps in your org at `<name of app>.flycast`. The deploy logs will contain the public (seal) key, which can be used for encrypting secrets.
 
-<sup>1</sup>*Assigning a public IP address to the app is not recommended, since it will happily proxy traffic to private IP addresses. If you require a public deployment, consider running tokenizer in a separate, dedicated organization or using it in conjuction with [smokescreen](https://github.com/stripe/smokescreen).*
+<sup>1</sup>*Assigning a public IP address to the app is not recommended, since it will happily proxy traffic to private IP addresses. If you require a public deployment, consider running tokenizer in a separate, dedicated organization or using it in conjunction with [smokescreen](https://github.com/stripe/smokescreen).*
 
 ## Production deployment — custom
 
